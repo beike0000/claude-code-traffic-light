@@ -1,0 +1,1209 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Atelier — Creative Studio Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500;700&family=JetBrains+Mono:wght@300;400&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #0a0a0b;
+            --bg-secondary: #111113;
+            --bg-card: #161618;
+            --bg-card-hover: #1c1c1f;
+            --text-primary: #f5f0e8;
+            --text-secondary: #8a8580;
+            --text-muted: #4a4540;
+            --accent-warm: #c8956c;
+            --accent-copper: #b87333;
+            --accent-gold: #d4a853;
+            --accent-sage: #7a9e7e;
+            --accent-rose: #c27878;
+            --accent-blue: #6b8fa3;
+            --border-subtle: rgba(200, 149, 108, 0.08);
+            --border-hover: rgba(200, 149, 108, 0.15);
+            --glass: rgba(22, 22, 24, 0.85);
+            --grain: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Grain overlay */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--grain);
+            pointer-events: none;
+            z-index: 1000;
+            opacity: 0.5;
+        }
+
+        /* Ambient glow */
+        .ambient-glow {
+            position: fixed;
+            width: 600px;
+            height: 600px;
+            border-radius: 50%;
+            filter: blur(150px);
+            opacity: 0.03;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .glow-1 {
+            top: -200px;
+            right: -100px;
+            background: var(--accent-warm);
+            animation: float 20s ease-in-out infinite;
+        }
+
+        .glow-2 {
+            bottom: -300px;
+            left: -200px;
+            background: var(--accent-sage);
+            animation: float 25s ease-in-out infinite reverse;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            33% { transform: translate(30px, -30px) scale(1.1); }
+            66% { transform: translate(-20px, 20px) scale(0.9); }
+        }
+
+        /* Layout */
+        .layout {
+            display: grid;
+            grid-template-columns: 280px 1fr;
+            min-height: 100vh;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            background: var(--bg-secondary);
+            border-right: 1px solid var(--border-subtle);
+            padding: 40px 0;
+            display: flex;
+            flex-direction: column;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+        }
+
+        .logo {
+            padding: 0 32px;
+            margin-bottom: 48px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .logo-mark {
+            width: 36px;
+            height: 36px;
+            background: linear-gradient(135deg, var(--accent-warm), var(--accent-copper));
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Playfair Display', serif;
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--bg-primary);
+            transform: rotate(-3deg);
+        }
+
+        .logo-text {
+            font-family: 'Playfair Display', serif;
+            font-size: 20px;
+            letter-spacing: 0.02em;
+        }
+
+        .nav-section {
+            padding: 0 24px;
+            margin-bottom: 32px;
+        }
+
+        .nav-label {
+            font-size: 10px;
+            font-weight: 500;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            padding: 0 12px;
+            margin-bottom: 12px;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 11px 12px;
+            border-radius: 10px;
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 400;
+            transition: all 0.2s ease;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .nav-item:hover {
+            background: rgba(200, 149, 108, 0.06);
+            color: var(--text-primary);
+        }
+
+        .nav-item.active {
+            background: rgba(200, 149, 108, 0.08);
+            color: var(--accent-warm);
+        }
+
+        .nav-item.active::before {
+            content: '';
+            position: absolute;
+            left: -24px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 3px;
+            height: 20px;
+            background: var(--accent-warm);
+            border-radius: 0 3px 3px 0;
+        }
+
+        .nav-icon {
+            width: 18px;
+            height: 18px;
+            opacity: 0.6;
+        }
+
+        .nav-item.active .nav-icon {
+            opacity: 1;
+        }
+
+        .nav-badge {
+            margin-left: auto;
+            background: rgba(200, 149, 108, 0.12);
+            color: var(--accent-warm);
+            font-size: 11px;
+            font-weight: 500;
+            padding: 2px 8px;
+            border-radius: 6px;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .sidebar-footer {
+            margin-top: auto;
+            padding: 24px 32px;
+            border-top: 1px solid var(--border-subtle);
+        }
+
+        .user-profile {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .user-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent-sage), var(--accent-blue));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .user-info {
+            flex: 1;
+        }
+
+        .user-name {
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        .user-role {
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        /* Main content */
+        .main {
+            padding: 40px 48px;
+            overflow-y: auto;
+        }
+
+        /* Header */
+        .header {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            margin-bottom: 48px;
+        }
+
+        .header-greeting {
+            font-size: 13px;
+            color: var(--accent-warm);
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 300;
+            letter-spacing: 0.05em;
+            margin-bottom: 8px;
+            opacity: 0;
+            animation: fadeIn 0.8s ease forwards;
+        }
+
+        .header-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 42px;
+            font-weight: 400;
+            letter-spacing: -0.01em;
+            line-height: 1.1;
+            opacity: 0;
+            animation: fadeIn 0.8s ease 0.1s forwards;
+        }
+
+        .header-title em {
+            font-style: italic;
+            color: var(--accent-warm);
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 12px;
+            opacity: 0;
+            animation: fadeIn 0.8s ease 0.2s forwards;
+        }
+
+        .btn {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 20px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            border: none;
+            font-family: 'DM Sans', sans-serif;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent-warm), var(--accent-copper));
+            color: var(--bg-primary);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 8px 32px rgba(200, 149, 108, 0.25);
+        }
+
+        .btn-ghost {
+            background: var(--bg-card);
+            color: var(--text-secondary);
+            border: 1px solid var(--border-subtle);
+        }
+
+        .btn-ghost:hover {
+            border-color: var(--border-hover);
+            color: var(--text-primary);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Stats grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 40px;
+        }
+
+        .stat-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 16px;
+            padding: 24px;
+            transition: all 0.3s ease;
+            opacity: 0;
+            animation: fadeIn 0.6s ease forwards;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card:nth-child(1) { animation-delay: 0.15s; }
+        .stat-card:nth-child(2) { animation-delay: 0.25s; }
+        .stat-card:nth-child(3) { animation-delay: 0.35s; }
+        .stat-card:nth-child(4) { animation-delay: 0.45s; }
+
+        .stat-card:hover {
+            border-color: var(--border-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        .stat-card::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 80px;
+            height: 80px;
+            border-radius: 0 16px 0 80px;
+            opacity: 0.04;
+        }
+
+        .stat-card:nth-child(1)::after { background: var(--accent-warm); }
+        .stat-card:nth-child(2)::after { background: var(--accent-sage); }
+        .stat-card:nth-child(3)::after { background: var(--accent-blue); }
+        .stat-card:nth-child(4)::after { background: var(--accent-rose); }
+
+        .stat-label {
+            font-size: 12px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            margin-bottom: 12px;
+        }
+
+        .stat-value {
+            font-family: 'Playfair Display', serif;
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 8px;
+            line-height: 1;
+        }
+
+        .stat-card:nth-child(1) .stat-value { color: var(--accent-warm); }
+        .stat-card:nth-child(2) .stat-value { color: var(--accent-sage); }
+        .stat-card:nth-child(3) .stat-value { color: var(--accent-blue); }
+        .stat-card:nth-child(4) .stat-value { color: var(--accent-rose); }
+
+        .stat-change {
+            font-size: 12px;
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 300;
+        }
+
+        .stat-change.positive { color: var(--accent-sage); }
+        .stat-change.negative { color: var(--accent-rose); }
+
+        /* Content grid */
+        .content-grid {
+            display: grid;
+            grid-template-columns: 1fr 380px;
+            gap: 24px;
+        }
+
+        /* Projects section */
+        .section-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+
+        .section-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 22px;
+            font-weight: 400;
+        }
+
+        .section-link {
+            font-size: 13px;
+            color: var(--accent-warm);
+            text-decoration: none;
+            font-weight: 400;
+            transition: opacity 0.2s;
+        }
+
+        .section-link:hover {
+            opacity: 0.7;
+        }
+
+        .project-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .project-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 14px;
+            padding: 20px 24px;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            opacity: 0;
+            animation: fadeIn 0.6s ease forwards;
+        }
+
+        .project-card:nth-child(1) { animation-delay: 0.3s; }
+        .project-card:nth-child(2) { animation-delay: 0.4s; }
+        .project-card:nth-child(3) { animation-delay: 0.5s; }
+        .project-card:nth-child(4) { animation-delay: 0.6s; }
+        .project-card:nth-child(5) { animation-delay: 0.7s; }
+
+        .project-card:hover {
+            border-color: var(--border-hover);
+            background: var(--bg-card-hover);
+            transform: translateX(4px);
+        }
+
+        .project-color {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+        }
+
+        .project-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .project-name {
+            font-size: 14px;
+            font-weight: 500;
+            margin-bottom: 4px;
+        }
+
+        .project-meta {
+            font-size: 12px;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .project-progress {
+            width: 120px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 3px;
+            background: rgba(200, 149, 108, 0.1);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            border-radius: 2px;
+            transition: width 1s ease;
+        }
+
+        .progress-text {
+            font-size: 11px;
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--text-muted);
+            text-align: right;
+        }
+
+        .project-status {
+            font-size: 11px;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+
+        .status-active {
+            background: rgba(122, 158, 126, 0.12);
+            color: var(--accent-sage);
+        }
+
+        .status-review {
+            background: rgba(212, 168, 83, 0.12);
+            color: var(--accent-gold);
+        }
+
+        .status-planning {
+            background: rgba(107, 143, 163, 0.12);
+            color: var(--accent-blue);
+        }
+
+        /* Activity feed */
+        .activity-feed {
+            display: flex;
+            flex-direction: column;
+            gap: 0;
+        }
+
+        .activity-item {
+            display: flex;
+            gap: 16px;
+            padding: 16px 0;
+            border-bottom: 1px solid var(--border-subtle);
+            opacity: 0;
+            animation: fadeIn 0.5s ease forwards;
+        }
+
+        .activity-item:last-child {
+            border-bottom: none;
+        }
+
+        .activity-item:nth-child(1) { animation-delay: 0.4s; }
+        .activity-item:nth-child(2) { animation-delay: 0.5s; }
+        .activity-item:nth-child(3) { animation-delay: 0.6s; }
+        .activity-item:nth-child(4) { animation-delay: 0.7s; }
+        .activity-item:nth-child(5) { animation-delay: 0.8s; }
+
+        .activity-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-top: 6px;
+            flex-shrink: 0;
+        }
+
+        .activity-content {
+            flex: 1;
+        }
+
+        .activity-text {
+            font-size: 13px;
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+
+        .activity-text strong {
+            color: var(--text-primary);
+            font-weight: 500;
+        }
+
+        .activity-time {
+            font-size: 11px;
+            color: var(--text-muted);
+            font-family: 'JetBrains Mono', monospace;
+            margin-top: 4px;
+        }
+
+        /* Chart area */
+        .chart-section {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 16px;
+            padding: 28px;
+            margin-bottom: 24px;
+            opacity: 0;
+            animation: fadeIn 0.6s ease 0.35s forwards;
+        }
+
+        .chart-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 24px;
+        }
+
+        .chart-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 18px;
+        }
+
+        .chart-tabs {
+            display: flex;
+            gap: 4px;
+            background: var(--bg-primary);
+            border-radius: 8px;
+            padding: 3px;
+        }
+
+        .chart-tab {
+            padding: 6px 14px;
+            border-radius: 6px;
+            font-size: 12px;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: all 0.2s;
+            border: none;
+            background: none;
+            font-family: 'DM Sans', sans-serif;
+        }
+
+        .chart-tab.active {
+            background: var(--bg-card);
+            color: var(--text-primary);
+        }
+
+        .chart-visual {
+            height: 160px;
+            display: flex;
+            align-items: flex-end;
+            gap: 8px;
+            padding-top: 20px;
+        }
+
+        .chart-bar-group {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .chart-bar {
+            width: 100%;
+            border-radius: 6px 6px 2px 2px;
+            transition: all 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+            cursor: pointer;
+            position: relative;
+        }
+
+        .chart-bar:hover {
+            opacity: 0.8;
+            transform: scaleY(1.05);
+            transform-origin: bottom;
+        }
+
+        .chart-bar-label {
+            font-size: 10px;
+            color: var(--text-muted);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* Calendar widget */
+        .calendar-widget {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 16px;
+            padding: 28px;
+            opacity: 0;
+            animation: fadeIn 0.6s ease 0.5s forwards;
+        }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 4px;
+            margin-top: 16px;
+        }
+
+        .calendar-day-header {
+            font-size: 10px;
+            color: var(--text-muted);
+            text-align: center;
+            padding: 4px 0;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .calendar-day {
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            border-radius: 8px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+        }
+
+        .calendar-day:hover {
+            background: rgba(200, 149, 108, 0.08);
+        }
+
+        .calendar-day.today {
+            background: var(--accent-warm);
+            color: var(--bg-primary);
+            font-weight: 700;
+        }
+
+        .calendar-day.has-event::after {
+            content: '';
+            position: absolute;
+            bottom: 4px;
+            width: 4px;
+            height: 4px;
+            border-radius: 50%;
+            background: var(--accent-sage);
+        }
+
+        .calendar-day.other-month {
+            color: var(--text-muted);
+            opacity: 0.3;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--border-subtle);
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--border-hover);
+        }
+
+        /* Responsive */
+        @media (max-width: 1200px) {
+            .content-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 900px) {
+            .layout {
+                grid-template-columns: 1fr;
+            }
+            .sidebar {
+                display: none;
+            }
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .main {
+                padding: 24px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="ambient-glow glow-1"></div>
+    <div class="ambient-glow glow-2"></div>
+
+    <div class="layout">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="logo">
+                <div class="logo-mark">A</div>
+                <span class="logo-text">Atelier</span>
+            </div>
+
+            <nav class="nav-section">
+                <div class="nav-label">工作台</div>
+                <a class="nav-item active">
+                    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+                        <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+                        <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+                        <rect x="14" y="14" width="7" height="7" rx="1.5"/>
+                    </svg>
+                    概览
+                </a>
+                <a class="nav-item">
+                    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
+                        <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+                    </svg>
+                    项目
+                    <span class="nav-badge">12</span>
+                </a>
+                <a class="nav-item">
+                    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                        <circle cx="9" cy="7" r="4"/>
+                        <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+                        <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                    </svg>
+                    团队
+                </a>
+                <a class="nav-item">
+                    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <circle cx="12" cy="12" r="10"/>
+                        <polyline points="12 6 12 12 16 14"/>
+                    </svg>
+                    日程
+                    <span class="nav-badge">3</span>
+                </a>
+            </nav>
+
+            <nav class="nav-section">
+                <div class="nav-label">工具</div>
+                <a class="nav-item">
+                    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <path d="M12 20V10"/>
+                        <path d="M18 20V4"/>
+                        <path d="M6 20v-4"/>
+                    </svg>
+                    分析
+                </a>
+                <a class="nav-item">
+                    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                        <polyline points="14 2 14 8 20 8"/>
+                        <line x1="16" y1="13" x2="8" y2="13"/>
+                        <line x1="16" y1="17" x2="8" y2="17"/>
+                    </svg>
+                    文档
+                </a>
+                <a class="nav-item">
+                    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <circle cx="12" cy="12" r="3"/>
+                        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+                    </svg>
+                    设置
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="user-profile">
+                    <div class="user-avatar">Z</div>
+                    <div class="user-info">
+                        <div class="user-name">张设计</div>
+                        <div class="user-role">创意总监</div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main content -->
+        <main class="main">
+            <header class="header">
+                <div>
+                    <p class="header-greeting">2026年5月14日 · 星期三</p>
+                    <h1 class="header-title">下午好，<em>张设计</em></h1>
+                </div>
+                <div class="header-actions">
+                    <button class="btn btn-ghost">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                            <polyline points="17 8 12 3 7 8"/>
+                            <line x1="12" y1="3" x2="12" y2="15"/>
+                        </svg>
+                        导入
+                    </button>
+                    <button class="btn btn-primary">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <line x1="12" y1="5" x2="12" y2="19"/>
+                            <line x1="5" y1="12" x2="19" y2="12"/>
+                        </svg>
+                        新建项目
+                    </button>
+                </div>
+            </header>
+
+            <!-- Stats -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-label">进行中项目</div>
+                    <div class="stat-value">8</div>
+                    <div class="stat-change positive">+2 本月</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">已完成任务</div>
+                    <div class="stat-value">147</div>
+                    <div class="stat-change positive">↑ 23%</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">团队成员</div>
+                    <div class="stat-value">24</div>
+                    <div class="stat-change positive">+3 新加入</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">客户满意度</div>
+                    <div class="stat-value">96%</div>
+                    <div class="stat-change positive">↑ 4.2%</div>
+                </div>
+            </div>
+
+            <!-- Chart -->
+            <div class="chart-section">
+                <div class="chart-header">
+                    <h3 class="chart-title">工作量概览</h3>
+                    <div class="chart-tabs">
+                        <button class="chart-tab active">周</button>
+                        <button class="chart-tab">月</button>
+                        <button class="chart-tab">年</button>
+                    </div>
+                </div>
+                <div class="chart-visual" id="chart">
+                    <!-- Generated by JS -->
+                </div>
+            </div>
+
+            <!-- Content -->
+            <div class="content-grid">
+                <div>
+                    <div class="section-header">
+                        <h2 class="section-title">近期项目</h2>
+                        <a class="section-link" href="#">查看全部 →</a>
+                    </div>
+                    <div class="project-list">
+                        <div class="project-card">
+                            <div class="project-color" style="background: rgba(200,149,108,0.12);">◆</div>
+                            <div class="project-info">
+                                <div class="project-name">品牌视觉重塑</div>
+                                <div class="project-meta">
+                                    <span>设计团队</span>
+                                    <span>·</span>
+                                    <span>截止 5月28日</span>
+                                </div>
+                            </div>
+                            <div class="project-progress">
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 75%; background: var(--accent-warm);"></div>
+                                </div>
+                                <div class="progress-text">75%</div>
+                            </div>
+                            <span class="project-status status-active">进行中</span>
+                        </div>
+                        <div class="project-card">
+                            <div class="project-color" style="background: rgba(122,158,126,0.12);">◈</div>
+                            <div class="project-info">
+                                <div class="project-name">移动端 App 设计</div>
+                                <div class="project-meta">
+                                    <span>产品团队</span>
+                                    <span>·</span>
+                                    <span>截止 6月15日</span>
+                                </div>
+                            </div>
+                            <div class="project-progress">
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 45%; background: var(--accent-sage);"></div>
+                                </div>
+                                <div class="progress-text">45%</div>
+                            </div>
+                            <span class="project-status status-active">进行中</span>
+                        </div>
+                        <div class="project-card">
+                            <div class="project-color" style="background: rgba(212,168,83,0.12);">◇</div>
+                            <div class="project-info">
+                                <div class="project-name">电商平台改版</div>
+                                <div class="project-meta">
+                                    <span>前端团队</span>
+                                    <span>·</span>
+                                    <span>截止 5月20日</span>
+                                </div>
+                            </div>
+                            <div class="project-progress">
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 90%; background: var(--accent-gold);"></div>
+                                </div>
+                                <div class="progress-text">90%</div>
+                            </div>
+                            <span class="project-status status-review">待审核</span>
+                        </div>
+                        <div class="project-card">
+                            <div class="project-color" style="background: rgba(107,143,163,0.12);">○</div>
+                            <div class="project-info">
+                                <div class="project-name">数据可视化系统</div>
+                                <div class="project-meta">
+                                    <span>数据团队</span>
+                                    <span>·</span>
+                                    <span>截止 7月01日</span>
+                                </div>
+                            </div>
+                            <div class="project-progress">
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 20%; background: var(--accent-blue);"></div>
+                                </div>
+                                <div class="progress-text">20%</div>
+                            </div>
+                            <span class="project-status status-planning">规划中</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right column -->
+                <div>
+                    <!-- Activity -->
+                    <div class="section-header">
+                        <h2 class="section-title">动态</h2>
+                        <a class="section-link" href="#">全部 →</a>
+                    </div>
+                    <div class="activity-feed">
+                        <div class="activity-item">
+                            <div class="activity-dot" style="background: var(--accent-warm);"></div>
+                            <div class="activity-content">
+                                <div class="activity-text"><strong>李明</strong> 完成了品牌视觉方案的第三轮修改</div>
+                                <div class="activity-time">12 分钟前</div>
+                            </div>
+                        </div>
+                        <div class="activity-item">
+                            <div class="activity-dot" style="background: var(--accent-sage);"></div>
+                            <div class="activity-content">
+                                <div class="activity-text"><strong>王芳</strong> 上传了移动端的交互原型</div>
+                                <div class="activity-time">1 小时前</div>
+                            </div>
+                        </div>
+                        <div class="activity-item">
+                            <div class="activity-dot" style="background: var(--accent-blue);"></div>
+                            <div class="activity-content">
+                                <div class="activity-text"><strong>陈磊</strong> 在数据可视化项目中添加了新的组件规范</div>
+                                <div class="activity-time">2 小时前</div>
+                            </div>
+                        </div>
+                        <div class="activity-item">
+                            <div class="activity-dot" style="background: var(--accent-rose);"></div>
+                            <div class="activity-content">
+                                <div class="activity-text"><strong>刘洋</strong> 提交了电商平台的设计评审请求</div>
+                                <div class="activity-time">3 小时前</div>
+                            </div>
+                        </div>
+                        <div class="activity-item">
+                            <div class="activity-dot" style="background: var(--accent-gold);"></div>
+                            <div class="activity-content">
+                                <div class="activity-text"><strong>赵雪</strong> 更新了品牌色彩系统的文档</div>
+                                <div class="activity-time">5 小时前</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Calendar -->
+                    <div style="margin-top: 24px;">
+                        <div class="section-header">
+                            <h2 class="section-title">五月 2026</h2>
+                        </div>
+                        <div class="calendar-widget">
+                            <div class="calendar-grid">
+                                <div class="calendar-day-header">一</div>
+                                <div class="calendar-day-header">二</div>
+                                <div class="calendar-day-header">三</div>
+                                <div class="calendar-day-header">四</div>
+                                <div class="calendar-day-header">五</div>
+                                <div class="calendar-day-header">六</div>
+                                <div class="calendar-day-header">日</div>
+                                <!-- Calendar days -->
+                                <div class="calendar-day other-month">27</div>
+                                <div class="calendar-day other-month">28</div>
+                                <div class="calendar-day other-month">29</div>
+                                <div class="calendar-day other-month">30</div>
+                                <div class="calendar-day">1</div>
+                                <div class="calendar-day">2</div>
+                                <div class="calendar-day">3</div>
+                                <div class="calendar-day">4</div>
+                                <div class="calendar-day has-event">5</div>
+                                <div class="calendar-day">6</div>
+                                <div class="calendar-day">7</div>
+                                <div class="calendar-day">8</div>
+                                <div class="calendar-day has-event">9</div>
+                                <div class="calendar-day">10</div>
+                                <div class="calendar-day">11</div>
+                                <div class="calendar-day has-event">12</div>
+                                <div class="calendar-day">13</div>
+                                <div class="calendar-day today">14</div>
+                                <div class="calendar-day has-event">15</div>
+                                <div class="calendar-day">16</div>
+                                <div class="calendar-day">17</div>
+                                <div class="calendar-day">18</div>
+                                <div class="calendar-day">19</div>
+                                <div class="calendar-day has-event">20</div>
+                                <div class="calendar-day">21</div>
+                                <div class="calendar-day">22</div>
+                                <div class="calendar-day">23</div>
+                                <div class="calendar-day">24</div>
+                                <div class="calendar-day">25</div>
+                                <div class="calendar-day">26</div>
+                                <div class="calendar-day">27</div>
+                                <div class="calendar-day has-event">28</div>
+                                <div class="calendar-day">29</div>
+                                <div class="calendar-day">30</div>
+                                <div class="calendar-day">31</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // Chart generation
+        const chartData = [
+            { label: '周一', value: 65, color: 'var(--accent-warm)' },
+            { label: '周二', value: 82, color: 'var(--accent-sage)' },
+            { label: '周三', value: 45, color: 'var(--accent-warm)' },
+            { label: '周四', value: 91, color: 'var(--accent-blue)' },
+            { label: '周五', value: 73, color: 'var(--accent-gold)' },
+            { label: '周六', value: 38, color: 'var(--accent-rose)' },
+            { label: '周日', value: 25, color: 'var(--accent-copper)' },
+        ];
+
+        const chart = document.getElementById('chart');
+        chartData.forEach((d, i) => {
+            const group = document.createElement('div');
+            group.className = 'chart-bar-group';
+
+            const bar = document.createElement('div');
+            bar.className = 'chart-bar';
+            bar.style.height = '0px';
+            bar.style.background = `linear-gradient(to top, ${d.color}, ${d.color}88)`;
+
+            const label = document.createElement('div');
+            label.className = 'chart-bar-label';
+            label.textContent = d.label;
+
+            group.appendChild(bar);
+            group.appendChild(label);
+            chart.appendChild(group);
+
+            // Animate bars in
+            setTimeout(() => {
+                bar.style.height = (d.value / 100 * 140) + 'px';
+            }, 400 + i * 100);
+        });
+
+        // Chart tab switching
+        document.querySelectorAll('.chart-tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.chart-tab').forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                // Randomize chart on tab switch
+                document.querySelectorAll('.chart-bar').forEach(bar => {
+                    const newH = Math.random() * 120 + 20;
+                    bar.style.height = newH + 'px';
+                });
+            });
+        });
+
+        // Nav item click
+        document.querySelectorAll('.nav-item').forEach(item => {
+            item.addEventListener('click', () => {
+                document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+                item.classList.add('active');
+            });
+        });
+
+        // Project card hover effects
+        document.querySelectorAll('.project-card').forEach(card => {
+            card.addEventListener('mouseenter', () => {
+                card.style.transition = 'all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1)';
+            });
+        });
+    </script>
+</body>
+</html>
