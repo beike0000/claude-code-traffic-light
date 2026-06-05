@@ -1,15 +1,31 @@
 """Red-Yellow-Green floating window for Claude Code status."""
 import json
 import sys
+import threading
 import time
 import tkinter as tk
 from pathlib import Path
 from PIL import Image, ImageTk
+import pystray
 
-BASE_DIR = Path(__file__).parent
+
+def _base_dir() -> Path:
+    if getattr(sys, "frozen", False):
+        return Path(sys._MEIPASS)
+    return Path(__file__).parent
+
+
+def _app_dir() -> Path:
+    if getattr(sys, "frozen", False):
+        return Path(sys.executable).parent
+    return Path(__file__).parent
+
+
+BASE_DIR = _base_dir()
+APP_DIR = _app_dir()
 ASSETS_DIR = BASE_DIR / "assets"
-STATUS_FILE = BASE_DIR / "status.json"
-CONFIG_FILE = BASE_DIR / "config.json"
+STATUS_FILE = APP_DIR / "status.json"
+CONFIG_FILE = APP_DIR / "config.json"
 
 WIN_W, WIN_H = 64, 168
 LIGHT_SIZE = 36
@@ -32,10 +48,13 @@ STALE_RUNNING_THRESHOLD_S = 30
 
 
 def ensure_assets():
-    if not ASSETS_DIR.exists() or not (ASSETS_DIR / "frame.png").exists():
-        sys.path.insert(0, str(BASE_DIR))
-        from light_renderer import generate_all
-        generate_all(str(ASSETS_DIR))
+    if ASSETS_DIR.exists() and (ASSETS_DIR / "frame.png").exists():
+        return
+    if getattr(sys, "frozen", False):
+        raise FileNotFoundError(f"Assets not found next to executable: {ASSETS_DIR}")
+    sys.path.insert(0, str(BASE_DIR))
+    from light_renderer import generate_all
+    generate_all(str(ASSETS_DIR))
 
 
 def load_config() -> dict:
@@ -68,8 +87,9 @@ def compose_image(active_color: str = ""):
 
 
 class FloatingWindow:
-    def __init__(self, root: tk.Tk):
+    def __init__(self, root: tk.Tk, tray_icon=None):
         self.root = root
+        self.tray_icon = tray_icon
         self.config = load_config()
         self.current_status = DEFAULT_STATUS
         self._monitoring = True
@@ -164,7 +184,7 @@ class FloatingWindow:
         menu.add_command(label="重置窗口位置", command=self._reset_position)
         menu.add_command(label="查看最近事件", command=self._show_last_event)
         menu.add_separator()
-        menu.add_command(label="退出", command=self.root.destroy)
+        menu.add_command(label="隐藏到托盘", command=self.hide_to_tray)
         try:
             menu.tk_popup(event.x_root, event.y_root)
         finally:
@@ -172,6 +192,14 @@ class FloatingWindow:
 
     def _toggle_monitoring(self):
         self._monitoring = not self._monitoring
+
+    def hide_to_tray(self):
+        self.root.withdraw()
+
+    def show_from_tray(self):
+        self.root.deiconify()
+        self.root.attributes("-topmost", True)
+        self._place_window()
 
     def _reset_position(self):
         sw = self.root.winfo_screenwidth()
@@ -233,10 +261,56 @@ class FloatingWindow:
         self._render(DEFAULT_STATUS, flash=True)
 
 
+def _load_tray_icon() -> Image.Image:
+    ico_path = ASSETS_DIR / "tray_icon.ico"
+    if ico_path.exists():
+        return Image.open(ico_path)
+    # Fallback: generate a simple icon
+    img = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
+    from PIL import ImageDraw
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle([6, 6, 58, 58], radius=8, fill=(40, 40, 42, 255))
+    for i, color in enumerate([(200, 50, 50), (220, 190, 40), (50, 190, 70)]):
+        cy = 18 + i * 16
+        d.ellipse([26, cy, 38, cy + 12], fill=color)
+    return img
+
+
 def main():
     ensure_assets()
+
     root = tk.Tk()
-    FloatingWindow(root)
+    window = FloatingWindow(root)
+
+    icon_image = _load_tray_icon()
+
+    def _tray_show(icon, item):
+        root.after(0, window.show_from_tray)
+
+    def _tray_toggle(icon, item):
+        root.after(0, window._toggle_monitoring)
+
+    def _tray_reset(icon, item):
+        root.after(0, window._reset_position)
+
+    def _tray_quit(icon, item):
+        icon.stop()
+        root.after(0, root.destroy)
+
+    monitoring_label = lambda item: "暂停监测" if window._monitoring else "恢复监测"
+
+    tray_menu = pystray.Menu(
+        pystray.MenuItem("显示窗口", _tray_show, default=True),
+        pystray.MenuItem(monitoring_label, _tray_toggle),
+        pystray.MenuItem("重置位置", _tray_reset),
+        pystray.Menu.SEPARATOR,
+        pystray.MenuItem("退出", _tray_quit),
+    )
+
+    tray_icon = pystray.Icon("RYG_Status", icon_image, "Claude Code 状态", tray_menu)
+    window.tray_icon = tray_icon
+
+    threading.Thread(target=tray_icon.run, daemon=True).start()
     root.mainloop()
 
 
