@@ -1,0 +1,15 @@
+# Build artifacts
+dist/
+build/
+*.spec
+*.pyc
+__pycache__/
+
+# Runtime generated
+status.json
+config.json
+
+# IDE
+.idea/
+.vscode/
+*.swp
