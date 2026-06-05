@@ -11,15 +11,18 @@ ASSETS_DIR = BASE_DIR / "assets"
 STATUS_FILE = BASE_DIR / "status.json"
 CONFIG_FILE = BASE_DIR / "config.json"
 
-WIN_W, WIN_H = 64, 168
-LIGHT_SIZE = 36
-LIGHT_CANVAS = int(LIGHT_SIZE * 1.6)
+WIN_W, WIN_H = 92, 212
+LIGHT_SIZE = 40
+LIGHT_CANVAS = int(LIGHT_SIZE * 1.8)
+SHADOW_PAD = 10  # frame drop-shadow bleed
 
-# Light centers within the frame (36 + 12 gap = 48 stride)
+# Light centers in padded-image coordinates
+_LIGHT_Y0 = SHADOW_PAD + LIGHT_SIZE // 2  # red center y = 30
+_LIGHT_STRIDE = LIGHT_SIZE + 12           # 52px between centers
 LIGHT_CENTERS = {
-    "red":    (WIN_W // 2, 20 + LIGHT_CANVAS // 2),
-    "yellow": (WIN_W // 2, 20 + LIGHT_CANVAS // 2 + LIGHT_SIZE + 12),
-    "green":  (WIN_W // 2, 20 + LIGHT_CANVAS // 2 + 2 * (LIGHT_SIZE + 12)),
+    "red":    (WIN_W // 2, _LIGHT_Y0),
+    "yellow": (WIN_W // 2, _LIGHT_Y0 + _LIGHT_STRIDE),
+    "green":  (WIN_W // 2, _LIGHT_Y0 + 2 * _LIGHT_STRIDE),
 }
 
 STATUS_COLOR = {"running": "green", "waiting": "yellow", "done": "red"}
